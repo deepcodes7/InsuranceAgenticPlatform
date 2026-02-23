@@ -1,0 +1,50 @@
+# ============================================================
+# Training Configuration
+# ============================================================
+# Used by the training pipeline (training/train.py).
+# Runtime app settings are in .env / app/core/config.py.
+
+data:
+  raw_path: "data/raw/fraud_oracle.csv"
+  target_column: "FraudFound_P"
+  leaky_columns:
+    - "FraudFound_P"
+    - "PolicyNumber"
+    - "RepNumber"
+
+preprocessing:
+  test_size: 0.2
+  random_state: 42
+  encoding: "one-hot"
+  drop_first: true
+
+model:
+  algorithm: "xgboost"
+  hyperparameters:
+    n_estimators: 100
+    max_depth: 5
+    learning_rate: 0.1
+    eval_metric: "logloss"
+    random_state: 42
+
+comparison_model:
+  algorithm: "random_forest"
+  hyperparameters:
+    n_estimators: 100
+    max_depth: 5
+    class_weight: "balanced"
+    random_state: 42
+    n_jobs: -1
+
+tuning:
+  param_grid:
+    max_depth: [3, 5, 7]
+    learning_rate: [0.01, 0.1, 0.3]
+    n_estimators: [50, 100, 200]
+  cv_folds: 3
+  scoring: "roc_auc"
+
+artifacts:
+  models_dir: "artifacts/models"
+  outputs_dir: "artifacts/outputs"
+  registry_path: "artifacts/registry.json"

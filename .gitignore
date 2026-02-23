@@ -1,0 +1,54 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+.venv/
+
+# Data (large files)
+data/raw/*.csv
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Model artifacts (large binary files)
+artifacts/models/**/*.pkl
+artifacts/outputs/**/*.png
+!artifacts/models/.gitkeep
+!artifacts/outputs/.gitkeep
+
+# Keep registry and metadata (small JSON, useful for tracking)
+!artifacts/registry.json
+!artifacts/models/*/metadata.json
+
+# Old directories (to be removed after migration)
+models/
+outputs/
+
+# Environment
+.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Logs
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claims Concierge | Sun Life</title>
+  <link rel="stylesheet" href="/static/css/main.css">
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="nav-tabs" role="tablist">
+      <a href="#home" data-tab="home" class="active" role="tab">Home</a>
+      <a href="#config" data-tab="config" role="tab">Configuration</a>
+      <a href="#monitoring" data-tab="monitoring" role="tab">Monitoring</a>
+      <a href="#admin" data-tab="admin" role="tab">Admin</a>
+      <a href="#executive" data-tab="executive" role="tab">Executive</a>
+    </nav>
+
+    <main class="main-content">
+      <!-- Home tab — Agent landing page -->
+      <section class="tab-panel active" id="panel-home" data-tab="home" role="tabpanel">
+        <header class="home-header">
+          <div class="home-header-row">
+            <div>
+              <h1>Insurance AI Operations</h1>
+              <p>AI-powered operations to streamline your claims and insurance workflows</p>
+            </div>
+            <div class="home-header-badge">
+              <span class="edition-badge">Enterprise Edition</span>
+            </div>
+          </div>
+        </header>
+
+        <div class="agents-section">
+          <div class="agents-section-header">
+            <div>
+              <h3 class="agents-section-title">Available AI services</h3>
+              <p class="agents-section-subtitle">Select an AI service to begin</p>
+            </div>
+          </div>
+          <div id="agent-cards-grid" class="agent-cards-grid">
+            <!-- Cards rendered by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- Sub-panel: Claim Submission & Fraud chat (navigated from card, not from nav) -->
+      <section class="tab-panel" id="panel-claim-chat" data-tab="claim-chat" role="tabpanel">
+        <a href="#" class="back-link" data-back-home>&larr; Back to AI services</a>
+        <header class="home-header">
+          <h1>Claim Submission &amp; Fraud Detection</h1>
+          <p>Describe your insurance claim through a guided conversation. Our AI will collect the details and file your claim.</p>
+        </header>
+        <div class="chat-container">
+          <div id="chat-messages" class="chat-messages">
+            <div class="empty-state">Send a message to start. Describe the insurance claim you want to assess.</div>
+          </div>
+          <form id="chat-form" class="chat-form" aria-label="Send message">
+            <input type="text" id="user-input" placeholder="Describe the insurance claim..." autocomplete="off" aria-label="Message input">
+            <button type="submit">Send</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Sub-panel: Claim Severity Assessment -->
+      <section class="tab-panel" id="panel-claim-severity" data-tab="claim-severity" role="tabpanel">
+        <a href="#" class="back-link" data-back-home>&larr; Back to AI services</a>
+        <header class="home-header">
+          <h1>Claim Severity Assessment</h1>
+          <p>AI-powered severity scoring using XGBoost regression. Predict claim dollar amounts and route to appropriate adjusters.</p>
+        </header>
+
+        <!-- Model Info Card -->
+        <div class="severity-model-card" id="severity-model-info">
+          <div class="severity-model-loading">Loading model info&hellip;</div>
+        </div>
+
+        <!-- Controls -->
+        <div class="severity-controls">
+          <div class="severity-controls-left">
+            <label for="severity-sample-count">Sample size:</label>
+            <select id="severity-sample-count">
+              <option value="3">3 claims</option>
+              <option value="5" selected>5 claims</option>
+              <option value="10">10 claims</option>
+              <option value="15">15 claims</option>
+              <option value="20">20 claims</option>
+            </select>
+            <button id="severity-run-btn" class="severity-btn severity-btn-primary">Run Sample Predictions</button>
+          </div>
+          <div class="severity-controls-right">
+            <span class="severity-prediction-count" id="severity-pred-count"></span>
+          </div>
+        </div>
+
+        <!-- Results -->
+        <div id="severity-results" class="severity-results">
+          <div class="severity-empty-state">
+            Click <strong>Run Sample Predictions</strong> to predict severity on random claims from the Allstate dataset.
+          </div>
+        </div>
+
+        <!-- Summary Stats (hidden until results) -->
+        <div id="severity-summary" class="severity-summary" style="display:none;">
+        </div>
+      </section>
+
+      <!-- Configuration tab -->
+      <section class="tab-panel" id="panel-config" data-tab="config" role="tabpanel">
+        <header class="config-header">
+          <h2>Configuration</h2>
+          <p>Manage model versions, LLM settings, prompts, and risk thresholds.</p>
+        </header>
+
+        <!-- 1. Model Version Selection -->
+        <div class="config-card" id="cfg-models">
+          <div class="config-card-header" data-collapse="cfg-models-body">
+            <h3 class="config-card-title">Model Version Selection</h3>
+            <span class="config-collapse-icon">&#9660;</span>
+          </div>
+          <div class="config-card-body" id="cfg-models-body">
+            <div class="config-row">
+              <div class="config-field config-field-half">
+                <label for="cfg-fraud-model">Fraud Detection Model</label>
+                <select id="cfg-fraud-model"></select>
+                <div class="config-field-meta" id="cfg-fraud-model-meta"></div>
+              </div>
+              <div class="config-field config-field-half">
+                <label for="cfg-severity-model">Severity Assessment Model</label>
+                <select id="cfg-severity-model"></select>
+                <div class="config-field-meta" id="cfg-severity-model-meta"></div>
+              </div>
+            </div>
+            <div class="config-actions">
+              <button class="config-btn config-btn-primary" id="cfg-models-save">Save Model Selection</button>
+              <span class="config-save-msg" id="cfg-models-msg"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. LLM Configuration -->
+        <div class="config-card" id="cfg-llm">
+          <div class="config-card-header" data-collapse="cfg-llm-body">
+            <h3 class="config-card-title">LLM Configuration</h3>
+            <span class="config-collapse-icon">&#9660;</span>
+          </div>
+          <div class="config-card-body" id="cfg-llm-body">
+            <div class="config-row">
+              <div class="config-field config-field-half">
+                <label for="cfg-llm-provider">LLM Provider</label>
+                <select id="cfg-llm-provider">
+                  <option value="openai">OpenAI</option>
+                  <option value="azure">Azure OpenAI</option>
+                  <option value="anthropic">Anthropic Claude</option>
+                  <option value="ollama">Local / Ollama</option>
+                </select>
+              </div>
+              <div class="config-field config-field-half">
+                <label for="cfg-llm-model">Model</label>
+                <select id="cfg-llm-model"></select>
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-field config-field-half">
+                <label for="cfg-llm-temp">Temperature: <span id="cfg-llm-temp-val">0.4</span></label>
+                <input type="range" id="cfg-llm-temp" min="0" max="1" step="0.05" value="0.4">
+              </div>
+              <div class="config-field config-field-half">
+                <label for="cfg-llm-tokens">Max Tokens</label>
+                <input type="number" id="cfg-llm-tokens" min="256" max="4096" step="64" value="1024">
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-field">
+                <label for="cfg-llm-key">API Key</label>
+                <div class="config-password-wrap">
+                  <input type="password" id="cfg-llm-key" placeholder="sk-..." autocomplete="off">
+                  <button type="button" class="config-btn-icon" id="cfg-llm-key-toggle" title="Show / hide">&#128065;</button>
+                </div>
+              </div>
+            </div>
+            <div class="config-actions">
+              <button class="config-btn config-btn-primary" id="cfg-llm-save">Save LLM Settings</button>
+              <span class="config-save-msg" id="cfg-llm-msg"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Prompt Configuration -->
+        <div class="config-card" id="cfg-prompt">
+          <div class="config-card-header" data-collapse="cfg-prompt-body">
+            <h3 class="config-card-title">Prompt Configuration</h3>
+            <span class="config-collapse-icon">&#9660;</span>
+          </div>
+          <div class="config-card-body" id="cfg-prompt-body">
+            <div class="config-row">
+              <div class="config-field">
+                <label for="cfg-prompt-template">Active Prompt Template</label>
+                <select id="cfg-prompt-template">
+                  <option value="default">Default Claim Intake</option>
+                  <option value="concise">Concise Mode</option>
+                  <option value="detailed">Detailed Collection</option>
+                </select>
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-field">
+                <label>System Prompt Preview</label>
+                <textarea class="config-textarea" id="cfg-prompt-preview" readonly rows="8"></textarea>
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-field">
+                <label class="config-toggle-label">
+                  <input type="checkbox" id="cfg-prompt-custom-toggle">
+                  <span class="config-toggle-slider"></span>
+                  Enable Custom Prompt
+                </label>
+              </div>
+            </div>
+            <div class="config-row">
+              <div class="config-field">
+                <label for="cfg-prompt-custom">Custom Prompt</label>
+                <textarea class="config-textarea" id="cfg-prompt-custom" rows="6" disabled placeholder="Enable the toggle above to edit a custom prompt..."></textarea>
+              </div>
+            </div>
+            <div class="config-actions">
+              <button class="config-btn config-btn-primary" id="cfg-prompt-save">Save Prompt Settings</button>
+              <span class="config-save-msg" id="cfg-prompt-msg"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Risk Thresholds -->
+        <div class="config-card" id="cfg-thresholds">
+          <div class="config-card-header" data-collapse="cfg-thresholds-body">
+            <h3 class="config-card-title">Risk Thresholds</h3>
+            <span class="config-collapse-icon">&#9660;</span>
+          </div>
+          <div class="config-card-body" id="cfg-thresholds-body">
+            <h4 class="config-sub-title">Fraud Risk Tiers</h4>
+            <div class="config-row">
+              <div class="config-field config-field-third">
+                <label for="cfg-thresh-fraud-high">High Risk &ge;</label>
+                <input type="number" id="cfg-thresh-fraud-high" min="0" max="1" step="0.05" value="0.7">
+              </div>
+              <div class="config-field config-field-third">
+                <label for="cfg-thresh-fraud-med">Medium Risk &ge;</label>
+                <input type="number" id="cfg-thresh-fraud-med" min="0" max="1" step="0.05" value="0.5">
+              </div>
+              <div class="config-field config-field-third">
+                <label for="cfg-thresh-fraud-sus">Suspicious &ge;</label>
+                <input type="number" id="cfg-thresh-fraud-sus" min="0" max="1" step="0.05" value="0.3">
+              </div>
+            </div>
+            <div class="threshold-bar" id="fraud-threshold-bar"></div>
+
+            <h4 class="config-sub-title" style="margin-top:1.5rem;">Severity Tiers</h4>
+            <div class="config-row">
+              <div class="config-field config-field-quarter">
+                <label for="cfg-thresh-sev-critical">Critical &ge; $</label>
+                <input type="number" id="cfg-thresh-sev-critical" min="0" step="1000" value="25000">
+              </div>
+              <div class="config-field config-field-quarter">
+                <label for="cfg-thresh-sev-high">High &ge; $</label>
+                <input type="number" id="cfg-thresh-sev-high" min="0" step="1000" value="10000">
+              </div>
+              <div class="config-field config-field-quarter">
+                <label for="cfg-thresh-sev-med">Medium &ge; $</label>
+                <input type="number" id="cfg-thresh-sev-med" min="0" step="1000" value="5000">
+              </div>
+              <div class="config-field config-field-quarter">
+                <label for="cfg-thresh-sev-low">Low &ge; $</label>
+                <input type="number" id="cfg-thresh-sev-low" min="0" step="500" value="2000">
+              </div>
+            </div>
+            <div class="threshold-bar" id="severity-threshold-bar"></div>
+
+            <div class="config-actions">
+              <button class="config-btn config-btn-primary" id="cfg-thresholds-save">Save Thresholds</button>
+              <button class="config-btn config-btn-secondary" id="cfg-thresholds-reset">Reset to Defaults</button>
+              <span class="config-save-msg" id="cfg-thresholds-msg"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Monitoring tab -->
+      <section class="tab-panel" id="panel-monitoring" data-tab="monitoring" role="tabpanel">
+        <header class="mon-header">
+          <h2>Monitoring Dashboard</h2>
+          <p>Real-time system health, model performance, drift detection, and alerts.</p>
+        </header>
+
+        <!-- 1. System Health KPIs -->
+        <div class="mon-kpi-grid" id="mon-kpi-grid"></div>
+
+        <!-- 2. Model Performance Metrics -->
+        <div class="mon-section">
+          <h3 class="mon-section-title">Model Performance</h3>
+          <div class="mon-perf-row">
+            <div class="mon-perf-card" id="mon-fraud-perf">
+              <div class="mon-perf-card-header">
+                <span class="mon-perf-card-label">Fraud Detection Model (v1)</span>
+                <span class="mon-perf-card-date" id="mon-fraud-eval-date"></span>
+              </div>
+              <div class="mon-perf-grid" id="mon-fraud-metrics"></div>
+            </div>
+            <div class="mon-perf-card" id="mon-severity-perf">
+              <div class="mon-perf-card-header">
+                <span class="mon-perf-card-label">Severity Assessment Model (severity_v1)</span>
+                <span class="mon-perf-card-date" id="mon-severity-eval-date"></span>
+              </div>
+              <div class="mon-perf-grid" id="mon-severity-metrics"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Performance Charts -->
+        <div class="mon-section">
+          <h3 class="mon-section-title">Performance Charts</h3>
+          <div class="mon-charts-grid">
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">ROC-AUC Trend (Fraud Model)</h4>
+              <div class="mon-chart-wrap"><canvas id="chart-roc-trend"></canvas></div>
+            </div>
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">Prediction Volume (Last 14 Days)</h4>
+              <div class="mon-chart-wrap"><canvas id="chart-pred-volume"></canvas></div>
+            </div>
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">Fraud Risk Distribution</h4>
+              <div class="mon-chart-wrap mon-chart-wrap-sm"><canvas id="chart-fraud-dist"></canvas></div>
+            </div>
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">Severity Tier Distribution</h4>
+              <div class="mon-chart-wrap"><canvas id="chart-severity-dist"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Data & Model Drift -->
+        <div class="mon-section">
+          <h3 class="mon-section-title">Data &amp; Model Drift</h3>
+          <div class="mon-drift-row">
+            <div class="mon-drift-table-wrap">
+              <h4 class="mon-drift-subtitle">Feature Drift (PSI)</h4>
+              <table class="claims-table mon-drift-table">
+                <thead>
+                  <tr>
+                    <th>Feature</th>
+                    <th>PSI</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="mon-drift-tbody"></tbody>
+              </table>
+            </div>
+            <div class="mon-drift-pred-card" id="mon-pred-drift"></div>
+          </div>
+        </div>
+
+        <!-- 5. Alerts & Logs -->
+        <div class="mon-section">
+          <h3 class="mon-section-title">Alerts &amp; Logs</h3>
+          <div class="mon-alert-filters" id="mon-alert-filters">
+            <button class="mon-alert-filter active" data-filter="all">All</button>
+            <button class="mon-alert-filter" data-filter="critical">Critical</button>
+            <button class="mon-alert-filter" data-filter="warning">Warning</button>
+            <button class="mon-alert-filter" data-filter="info">Info</button>
+          </div>
+          <div class="claims-table-wrap">
+            <table class="claims-table mon-alerts-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>Severity</th>
+                  <th>Message</th>
+                </tr>
+              </thead>
+              <tbody id="mon-alerts-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin View tab -->
+      <section class="tab-panel" id="panel-admin" data-tab="admin" role="tabpanel">
+        <header class="admin-header">
+          <h2>Claims Case Backlog</h2>
+          <p>All filed claims and their fraud assessment results.</p>
+        </header>
+        <div class="claims-table-wrap">
+          <table class="claims-table">
+            <thead>
+              <tr>
+                <th>Claim ID</th>
+                <th>Filed</th>
+                <th>Result</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody id="claims-tbody">
+              <tr id="claims-empty">
+                <td colspan="4" class="claims-empty-cell">No claims filed yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Executive Dashboard tab -->
+      <section class="tab-panel" id="panel-executive" data-tab="executive" role="tabpanel">
+
+        <!-- Hero banner -->
+        <div class="exec-hero">
+          <div class="exec-hero-left">
+            <h2 class="exec-hero-title">Executive Dashboard</h2>
+            <p class="exec-hero-subtitle">Enterprise AI Operations &mdash; Sun Life Financial</p>
+          </div>
+          <div class="exec-hero-right">
+            <span class="exec-last-updated" id="exec-last-updated"></span>
+            <span class="edition-badge">Q1 2026</span>
+          </div>
+        </div>
+
+        <!-- Headline KPI strip -->
+        <div class="exec-kpi-strip" id="exec-kpi-strip"></div>
+
+        <!-- 1. Division Portfolio Overview -->
+        <div class="exec-section">
+          <div class="exec-section-head">
+            <h3 class="exec-section-title">Operations Portfolio</h3>
+            <span class="exec-section-badge">4 Divisions</span>
+          </div>
+          <div id="exec-division-grid" class="exec-division-grid"></div>
+        </div>
+
+        <!-- 2. AI Projects Portfolio -->
+        <div class="exec-section">
+          <div class="exec-section-head">
+            <h3 class="exec-section-title">AI Projects Portfolio</h3>
+            <span class="exec-section-badge" id="exec-proj-total-badge">15 Projects</span>
+          </div>
+
+          <!-- Phase pipeline -->
+          <div class="exec-pipeline" id="exec-pipeline"></div>
+
+          <div class="exec-project-filters" id="exec-project-filters">
+            <button class="exec-filter-btn active" data-division="all">All Divisions</button>
+            <button class="exec-filter-btn" data-division="GRS">GRS</button>
+            <button class="exec-filter-btn" data-division="GB">GB</button>
+            <button class="exec-filter-btn" data-division="Individual">Individual</button>
+            <button class="exec-filter-btn" data-division="Wealth">Wealth</button>
+          </div>
+          <div class="exec-project-summary" id="exec-project-summary"></div>
+          <div class="claims-table-wrap">
+            <table class="claims-table exec-projects-table">
+              <thead>
+                <tr>
+                  <th>Project</th>
+                  <th>Division</th>
+                  <th>Phase</th>
+                  <th>Status</th>
+                  <th>Owner</th>
+                  <th>Impact</th>
+                  <th>Target Date</th>
+                </tr>
+              </thead>
+              <tbody id="exec-projects-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3. Operations Metrics -->
+        <div class="exec-section">
+          <div class="exec-section-head">
+            <h3 class="exec-section-title">Operations Metrics</h3>
+            <span class="exec-section-badge">Last 30 Days</span>
+          </div>
+          <div class="exec-metrics-grid">
+            <div class="exec-metric-card">
+              <div class="exec-metric-card-header">
+                <span class="exec-metric-icon">&#9201;</span>
+                <span class="exec-metric-card-title">Lead Time</span>
+                <span class="exec-metric-period">Last 30 days</span>
+              </div>
+              <div id="exec-lead-time-metrics" class="exec-metric-body"></div>
+            </div>
+            <div class="exec-metric-card">
+              <div class="exec-metric-card-header">
+                <span class="exec-metric-icon">&#11088;</span>
+                <span class="exec-metric-card-title">Net Promoter Score</span>
+                <span class="exec-metric-period">Q1 2026</span>
+              </div>
+              <div id="exec-nps-metrics" class="exec-metric-body"></div>
+            </div>
+            <div class="exec-metric-card">
+              <div class="exec-metric-card-header">
+                <span class="exec-metric-icon">&#128222;</span>
+                <span class="exec-metric-card-title">Call Centre Performance</span>
+                <span class="exec-metric-period">Last 30 days</span>
+              </div>
+              <div id="exec-callcenter-metrics" class="exec-metric-body"></div>
+            </div>
+            <div class="exec-metric-card">
+              <div class="exec-metric-card-header">
+                <span class="exec-metric-icon">&#9889;</span>
+                <span class="exec-metric-card-title">Straight-Through Processing</span>
+                <span class="exec-metric-period">Last 30 days</span>
+              </div>
+              <div id="exec-stp-metrics" class="exec-metric-body"></div>
+            </div>
+          </div>
+          <div class="exec-charts-row">
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">Avg Lead Time Trend (Days)</h4>
+              <div class="mon-chart-wrap"><canvas id="chart-exec-leadtime"></canvas></div>
+            </div>
+            <div class="mon-chart-card">
+              <h4 class="mon-chart-title">NPS Trend by Division</h4>
+              <div class="mon-chart-wrap"><canvas id="chart-exec-nps"></canvas></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Monitoring, Violations & Compliance -->
+        <div class="exec-section">
+          <div class="exec-section-head">
+            <h3 class="exec-section-title">Monitoring &amp; Compliance</h3>
+            <span class="exec-section-badge exec-section-badge-warn" id="exec-compliance-badge">3 Open Items</span>
+          </div>
+          <div class="exec-compliance-grid">
+            <div class="exec-compliance-card">
+              <div class="exec-compliance-card-header">
+                <span class="exec-comp-header-icon">&#9989;</span>
+                Compliance Summary
+              </div>
+              <div id="exec-compliance-summary" class="exec-compliance-body"></div>
+            </div>
+            <div class="exec-compliance-card">
+              <div class="exec-compliance-card-header">
+                <span class="exec-comp-header-icon">&#9888;&#65039;</span>
+                SLA Violations (Last 30 Days)
+              </div>
+              <div id="exec-sla-violations" class="exec-compliance-body"></div>
+            </div>
+          </div>
+          <div class="exec-audit-section">
+            <h4 class="exec-audit-title">Risk &amp; Audit Log</h4>
+            <div class="claims-table-wrap">
+              <table class="claims-table exec-audit-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Category</th>
+                    <th>Severity</th>
+                    <th>Division</th>
+                    <th>Description</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="exec-audit-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p class="disclaimer">This tool is for internal use only. Predictions and risk assessments are indicative and do not replace professional judgment. Confidential information must be handled in accordance with company policy.</p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

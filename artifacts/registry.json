@@ -1,0 +1,11 @@
+{
+  "active_version": "v1",
+  "versions": [
+    {
+      "version": "v1",
+      "trained_date": "2026-02-15",
+      "roc_auc": 0.8389,
+      "description": "Baseline XGBoost with default hyperparameters (n_estimators=100, max_depth=5, lr=0.1)"
+    }
+  ]
+}
